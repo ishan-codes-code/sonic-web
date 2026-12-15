@@ -72,11 +72,9 @@ export async function checkWriteLimit(request: Request): Promise<boolean> {
 }
 
 export async function readRequestBodyWithLimit(request: Request): Promise<string> {
+  // Do not cancel oversize bodies: cancellation can replace the intended 400 response with a stream error.
   const contentLength = request.headers.get("content-length");
   if (contentLength && Number(contentLength) > 256 * 1024) {
-    if (request.body) {
-      await request.body.cancel().catch(() => undefined);
-    }
     throw new PlaylistError(400, "Request body exceeds 256 KB");
   }
 
@@ -94,7 +92,6 @@ export async function readRequestBodyWithLimit(request: Request): Promise<string
 
       bytes += value.byteLength;
       if (bytes > 256 * 1024) {
-        await reader.cancel().catch(() => undefined);
         throw new PlaylistError(400, "Request body exceeds 256 KB");
       }
 
