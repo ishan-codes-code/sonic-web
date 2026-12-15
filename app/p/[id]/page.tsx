@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
-import { getPublicPlaylistCached, PlaylistError } from "@/lib/playlists";
+import { notFound } from "next/navigation";
+import {
+  getPublicPlaylistCached,
+  isValidPlaylistId,
+  PlaylistError,
+  SharingUnavailableError,
+} from "@/lib/playlists";
 import { PlaylistDeepLinkClient } from "./playlist-deep-link-client";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -8,6 +17,7 @@ interface RouteProps {
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
+  if (!isValidPlaylistId(id)) notFound();
   try {
     const playlist = await getPublicPlaylistCached(id);
     return {
@@ -26,6 +36,12 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
       },
     };
   } catch (error) {
+    if (error instanceof SharingUnavailableError) {
+      return {
+        title: "Sharing temporarily unavailable",
+        robots: { index: false, follow: false },
+      };
+    }
     if (error instanceof PlaylistError && (error.status === 404 || error.status === 410)) {
       return {
         title: "Playlist unavailable",
@@ -38,6 +54,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
 
 export default async function PlaylistPage({ params }: RouteProps) {
   const { id } = await params;
+  if (!isValidPlaylistId(id)) notFound();
   try {
     const playlist = await getPublicPlaylistCached(id);
     return (
@@ -51,6 +68,18 @@ export default async function PlaylistPage({ params }: RouteProps) {
       />
     );
   } catch (error) {
+    if (error instanceof SharingUnavailableError) {
+      return (
+        <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-black via-neutral-950 to-black px-4">
+          <h1
+            className="text-2xl font-bold text-white"
+            style={{ fontFamily: "var(--font-mono)" }}
+          >
+            Sharing is temporarily unavailable, try again later
+          </h1>
+        </main>
+      );
+    }
     if (error instanceof PlaylistError && (error.status === 404 || error.status === 410)) {
       return (
         <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-black via-neutral-950 to-black px-4">

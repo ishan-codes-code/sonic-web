@@ -16,6 +16,10 @@ API endpoints:
 - `DELETE /api/playlists/[id]` - revoke a playlist with `Authorization: Bearer <secret>`
 - `GET /api/playlists/[id]` - read a public playlist
 
+Playlist IDs must be exactly 10 base62 characters. Redis or rate-limiter
+failures return `503` with `{ "error": "sharing_unavailable" }`; the endpoint's
+own write limits return `429` instead.
+
 ## Getting Started
 
 First, run the development server:

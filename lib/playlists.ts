@@ -36,6 +36,12 @@ export class PlaylistError extends Error {
   }
 }
 
+export class SharingUnavailableError extends PlaylistError {
+  constructor() {
+    super(503, "sharing_unavailable");
+  }
+}
+
 const BASE62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const BODY_LIMIT_BYTES = 256 * 1024;
 
@@ -45,12 +51,6 @@ const writeLimiter = new Ratelimit({
   prefix: "@upstash/ratelimit:playlist-write",
 });
 
-const readLimiter = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(120, "1 m"),
-  prefix: "@upstash/ratelimit:playlist-read",
-});
-
 export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim();
@@ -58,13 +58,26 @@ export function getClientIp(request: Request): string {
 }
 
 export async function checkWriteLimit(request: Request): Promise<boolean> {
-  const result = await writeLimiter.limit(getClientIp(request));
-  return result.success;
+  try {
+    const result = await writeLimiter.limit(getClientIp(request));
+    return result.success;
+  } catch (error) {
+    console.error("[Sonic] Playlist write rate limiter unavailable:", error);
+    throw new SharingUnavailableError();
+  }
 }
 
-export async function checkReadLimit(request: Request): Promise<boolean> {
-  const result = await readLimiter.limit(getClientIp(request));
-  return result.success;
+export function isValidPlaylistId(id: string): boolean {
+  return /^[A-Za-z0-9]{10}$/.test(id);
+}
+
+async function redisOperation<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    console.error("[Sonic] Redis sharing service unavailable:", error);
+    throw new SharingUnavailableError();
+  }
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -251,7 +264,9 @@ export async function createPlaylist(bodyText: string): Promise<{ id: string; se
       updatedAt: now,
       revoked: false,
     };
-    const created = await redis.set(playlistKey(id), JSON.stringify(stored), { nx: true });
+    const created = await redisOperation(() =>
+      redis.set(playlistKey(id), JSON.stringify(stored), { nx: true }),
+    );
     if (created) return { id, secret };
   }
 }
@@ -261,7 +276,9 @@ export async function replacePlaylist(
   request: Request,
   bodyText: string,
 ): Promise<"revived" | "replaced"> {
-  const raw = await redis.get<string>(playlistKey(id));
+  const raw = await redisOperation(() =>
+    redis.get<string>(playlistKey(id)),
+  );
   if (raw === null) throw new PlaylistError(404, "Playlist not found");
 
   const stored = typeof raw === "string" ? JSON.parse(raw) as StoredPlaylist : raw as StoredPlaylist;
@@ -284,12 +301,16 @@ export async function replacePlaylist(
     updatedAt: now,
     revoked: false,
   };
-  await redis.set(playlistKey(id), JSON.stringify(replacement));
+  await redisOperation(() =>
+    redis.set(playlistKey(id), JSON.stringify(replacement)),
+  );
   return revived ? "revived" : "replaced";
 }
 
 export async function revokePlaylist(id: string, request: Request): Promise<void> {
-  const raw = await redis.get<string>(playlistKey(id));
+  const raw = await redisOperation(() =>
+    redis.get<string>(playlistKey(id)),
+  );
   if (raw === null) throw new PlaylistError(404, "Playlist not found");
 
   const stored = typeof raw === "string" ? JSON.parse(raw) as StoredPlaylist : raw as StoredPlaylist;
@@ -297,9 +318,11 @@ export async function revokePlaylist(id: string, request: Request): Promise<void
   if (!secret || !secretMatches(secret, stored.secretHash)) {
     throw new PlaylistError(403, "Forbidden");
   }
-  await redis.set(
-    playlistKey(id),
-    JSON.stringify({ secretHash: stored.secretHash, revoked: true }),
+  await redisOperation(() =>
+    redis.set(
+      playlistKey(id),
+      JSON.stringify({ secretHash: stored.secretHash, revoked: true }),
+    ),
   );
 }
 
@@ -309,7 +332,9 @@ export async function getPublicPlaylist(id: string): Promise<{
   tracks: PlaylistTrack[];
   updatedAt: string;
 }> {
-  const raw = await redis.get<string>(playlistKey(id));
+  const raw = await redisOperation(() =>
+    redis.get<string>(playlistKey(id)),
+  );
   if (raw === null) throw new PlaylistError(404, "Playlist not found");
 
   const stored = typeof raw === "string" ? JSON.parse(raw) as StoredPlaylist : raw as StoredPlaylist;

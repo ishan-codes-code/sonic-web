@@ -1,7 +1,7 @@
 import {
-  checkReadLimit,
   checkWriteLimit,
   getPublicPlaylist,
+  isValidPlaylistId,
   PlaylistError,
   replacePlaylist,
   revokePlaylist,
@@ -16,10 +16,10 @@ export async function GET(
   { params }: RouteProps,
 ): Promise<Response> {
   try {
-    if (!(await checkReadLimit(request))) {
-      return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
-    }
     const { id } = await params;
+    if (!isValidPlaylistId(id)) {
+      return Response.json({ error: "Playlist not found" }, { status: 404 });
+    }
     const playlist = await getPublicPlaylist(id);
     return Response.json(playlist, {
       headers: {
@@ -50,19 +50,17 @@ export async function PUT(
   { params }: RouteProps,
 ): Promise<Response> {
   try {
+    const { id } = await params;
+    if (!isValidPlaylistId(id)) {
+      return Response.json({ error: "Playlist not found" }, { status: 404 });
+    }
     if (!(await checkWriteLimit(request))) {
       return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
     }
-
     const contentLength = request.headers.get("content-length");
     if (contentLength && Number(contentLength) > 256 * 1024) {
-      return Response.json(
-        { error: "Request body exceeds 256 KB" },
-        { status: 400 },
-      );
+      return Response.json({ error: "Request body exceeds 256 KB" }, { status: 400 });
     }
-
-    const { id } = await params;
     const bodyText = await request.text();
     const result = await replacePlaylist(id, request, bodyText);
     return Response.json({ updated: true, revived: result === "revived" });
@@ -80,10 +78,13 @@ export async function DELETE(
   { params }: RouteProps,
 ): Promise<Response> {
   try {
+    const { id } = await params;
+    if (!isValidPlaylistId(id)) {
+      return Response.json({ error: "Playlist not found" }, { status: 404 });
+    }
     if (!(await checkWriteLimit(request))) {
       return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
     }
-    const { id } = await params;
     await revokePlaylist(id, request);
     return Response.json({ revoked: true });
   } catch (error) {
