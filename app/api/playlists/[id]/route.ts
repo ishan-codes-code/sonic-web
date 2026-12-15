@@ -3,6 +3,7 @@ import {
   getPublicPlaylist,
   isValidPlaylistId,
   PlaylistError,
+  readRequestBodyWithLimit,
   replacePlaylist,
   revokePlaylist,
 } from "@/lib/playlists";
@@ -18,30 +19,30 @@ export async function GET(
   try {
     const { id } = await params;
     if (!isValidPlaylistId(id)) {
-      return Response.json({ error: "Playlist not found" }, { status: 404 });
+      return Response.json(
+        { error: "Playlist not found" },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
     }
     const playlist = await getPublicPlaylist(id);
     return Response.json(playlist, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=30",
+        "Cache-Control": "public, s-maxage=60",
       },
     });
   } catch (error) {
     if (error instanceof PlaylistError) {
       const response = Response.json(
         { error: error.message },
-        { status: error.status },
+        { status: error.status, headers: { "Cache-Control": "no-store" } },
       );
-      if (error.status === 410) {
-        response.headers.set(
-          "Cache-Control",
-          "public, s-maxage=60, stale-while-revalidate=30",
-        );
-      }
       return response;
     }
     console.error("[Sonic] Failed to read playlist:", error);
-    return Response.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json(
+      { error: "Internal server error" },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
 
@@ -52,24 +53,32 @@ export async function PUT(
   try {
     const { id } = await params;
     if (!isValidPlaylistId(id)) {
-      return Response.json({ error: "Playlist not found" }, { status: 404 });
+      return Response.json(
+        { error: "Playlist not found" },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
     }
     if (!(await checkWriteLimit(request))) {
-      return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
+      return Response.json(
+        { error: "Rate limit exceeded" },
+        { status: 429, headers: { "Cache-Control": "no-store" } },
+      );
     }
-    const contentLength = request.headers.get("content-length");
-    if (contentLength && Number(contentLength) > 256 * 1024) {
-      return Response.json({ error: "Request body exceeds 256 KB" }, { status: 400 });
-    }
-    const bodyText = await request.text();
+    const bodyText = await readRequestBodyWithLimit(request);
     const result = await replacePlaylist(id, request, bodyText);
     return Response.json({ updated: true, revived: result === "revived" });
   } catch (error) {
     if (error instanceof PlaylistError) {
-      return Response.json({ error: error.message }, { status: error.status });
+      return Response.json(
+        { error: error.message },
+        { status: error.status, headers: { "Cache-Control": "no-store" } },
+      );
     }
     console.error("[Sonic] Failed to update playlist:", error);
-    return Response.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json(
+      { error: "Internal server error" },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
 
@@ -80,18 +89,30 @@ export async function DELETE(
   try {
     const { id } = await params;
     if (!isValidPlaylistId(id)) {
-      return Response.json({ error: "Playlist not found" }, { status: 404 });
+      return Response.json(
+        { error: "Playlist not found" },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
     }
     if (!(await checkWriteLimit(request))) {
-      return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
+      return Response.json(
+        { error: "Rate limit exceeded" },
+        { status: 429, headers: { "Cache-Control": "no-store" } },
+      );
     }
     await revokePlaylist(id, request);
     return Response.json({ revoked: true });
   } catch (error) {
     if (error instanceof PlaylistError) {
-      return Response.json({ error: error.message }, { status: error.status });
+      return Response.json(
+        { error: error.message },
+        { status: error.status, headers: { "Cache-Control": "no-store" } },
+      );
     }
     console.error("[Sonic] Failed to revoke playlist:", error);
-    return Response.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json(
+      { error: "Internal server error" },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

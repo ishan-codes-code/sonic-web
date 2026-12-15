@@ -60,10 +60,56 @@ export function getClientIp(request: Request): string {
 export async function checkWriteLimit(request: Request): Promise<boolean> {
   try {
     const result = await writeLimiter.limit(getClientIp(request));
+    if (result.reason === "timeout") {
+      throw new SharingUnavailableError();
+    }
     return result.success;
   } catch (error) {
+    if (error instanceof SharingUnavailableError) throw error;
     console.error("[Sonic] Playlist write rate limiter unavailable:", error);
     throw new SharingUnavailableError();
+  }
+}
+
+export async function readRequestBodyWithLimit(request: Request): Promise<string> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength && Number(contentLength) > 256 * 1024) {
+    if (request.body) {
+      await request.body.cancel().catch(() => undefined);
+    }
+    throw new PlaylistError(400, "Request body exceeds 256 KB");
+  }
+
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      bytes += value.byteLength;
+      if (bytes > 256 * 1024) {
+        await reader.cancel().catch(() => undefined);
+        throw new PlaylistError(400, "Request body exceeds 256 KB");
+      }
+
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return text;
+  } catch (error) {
+    if (error instanceof PlaylistError) throw error;
+    try {
+      await reader.cancel();
+    } catch {
+      // Preserve the original read failure.
+    }
+    throw error;
   }
 }
 

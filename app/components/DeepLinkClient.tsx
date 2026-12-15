@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Download } from 'lucide-react';
 import { openSong, openCollection, openPlaylist } from '@/lib/deep-link';
 import { fetchRemoteConfig } from '@/lib/fetch-config';
@@ -31,14 +31,17 @@ export function DeepLinkClient({
   const [pageState, setPageState] = useState<PageState>('opening');
   const [appConfig, setAppConfig] = useState<AppConfig | null>(null);
 
-  // Refs to manage timers for cleanup
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const mountedRef = useRef(true);
-
   /**
    * Initialize deep linking flow
    */
   useEffect(() => {
+    let active = true;
+    const timeout = setTimeout(() => {
+      if (active) {
+        setPageState('fallback');
+      }
+    }, DEEP_LINK_TIMEOUT_MS);
+
     // Attempt to open the item in Sonic app immediately
     if (type === 'song') {
       openSong(id, isRemote);
@@ -51,7 +54,7 @@ export function DeepLinkClient({
     // Fetch config asynchronously in the background to resolve the download URL
     fetchRemoteConfig()
       .then((config) => {
-        if (mountedRef.current) {
+        if (active) {
           setAppConfig(config);
         }
       })
@@ -59,19 +62,9 @@ export function DeepLinkClient({
         console.error('[Sonic] Error fetching remote config:', error);
       });
 
-    // Set timeout for fallback UI
-    timeoutRef.current = setTimeout(() => {
-      if (mountedRef.current) {
-        setPageState('fallback');
-      }
-    }, DEEP_LINK_TIMEOUT_MS);
-
-    // Cleanup function: Clear timers and mark as unmounted
     return () => {
-      mountedRef.current = false;
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      active = false;
+      clearTimeout(timeout);
     };
   }, [id, isRemote, type]);
 
