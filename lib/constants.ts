@@ -53,6 +53,7 @@ export const APP_SCHEME_PREFIX = `${APP_SCHEME}://`;
 export const DEEP_LINK_PATHS = {
   song: 'song',
   collection: 'collections',
+  playlist: 'playlist',
 } as const;
 
 // ============================================================================

@@ -1,5 +1,25 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Shared playlists
+
+Configure Upstash Redis with:
+
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+
+Copy `.env.example` to `.env.local` and provide the values from your Upstash database.
+
+API endpoints:
+
+- `POST /api/playlists` - create a playlist
+- `PUT /api/playlists/[id]` - replace or revive a playlist with `Authorization: Bearer <secret>`
+- `DELETE /api/playlists/[id]` - revoke a playlist with `Authorization: Bearer <secret>`
+- `GET /api/playlists/[id]` - read a public playlist
+
+Playlist IDs must be exactly 10 base62 characters. Redis or rate-limiter
+failures return `503` with `{ "error": "sharing_unavailable" }`; the endpoint's
+own write limits return `429` instead.
+
 ## Getting Started
 
 First, run the development server:

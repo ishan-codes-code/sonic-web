@@ -4,7 +4,7 @@
     "details": [
       {
         "appID": "YOUR_TEAM_ID.com.sonic.app",
-        "paths": ["/song/*"]
+        "paths": ["/song/*", "/p/*"]
       }
     ]
   },

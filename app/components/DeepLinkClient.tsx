@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Download } from 'lucide-react';
-import { openSong, openCollection } from '@/lib/deep-link';
+import { openSong, openCollection, openPlaylist } from '@/lib/deep-link';
 import { fetchRemoteConfig } from '@/lib/fetch-config';
 import { DEEP_LINK_TIMEOUT_MS, LOADING_MESSAGES, ERROR_MESSAGES, getStoreUrl } from '@/lib/constants';
 import type { AppConfig } from '@/types/app-config';
@@ -10,36 +10,51 @@ import type { AppConfig } from '@/types/app-config';
 interface DeepLinkClientProps {
   id: string;
   isRemote?: boolean;
-  type: 'song' | 'collection';
+  type: 'song' | 'collection' | 'playlist';
   icon: React.ReactNode;
   fallbackDescription: string;
+  fallbackTitle?: string;
+  fallbackTracks?: { trackName: string; artists: string[] }[];
 }
 
 type PageState = 'opening' | 'fallback';
 
-export function DeepLinkClient({ id, isRemote, type, icon, fallbackDescription }: DeepLinkClientProps) {
+export function DeepLinkClient({
+  id,
+  isRemote,
+  type,
+  icon,
+  fallbackDescription,
+  fallbackTitle,
+  fallbackTracks,
+}: DeepLinkClientProps) {
   const [pageState, setPageState] = useState<PageState>('opening');
   const [appConfig, setAppConfig] = useState<AppConfig | null>(null);
-
-  // Refs to manage timers for cleanup
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const mountedRef = useRef(true);
 
   /**
    * Initialize deep linking flow
    */
   useEffect(() => {
+    let active = true;
+    const timeout = setTimeout(() => {
+      if (active) {
+        setPageState('fallback');
+      }
+    }, DEEP_LINK_TIMEOUT_MS);
+
     // Attempt to open the item in Sonic app immediately
     if (type === 'song') {
       openSong(id, isRemote);
-    } else {
+    } else if (type === 'collection') {
       openCollection(id, isRemote);
+    } else {
+      openPlaylist(id);
     }
 
     // Fetch config asynchronously in the background to resolve the download URL
     fetchRemoteConfig()
       .then((config) => {
-        if (mountedRef.current) {
+        if (active) {
           setAppConfig(config);
         }
       })
@@ -47,19 +62,9 @@ export function DeepLinkClient({ id, isRemote, type, icon, fallbackDescription }
         console.error('[Sonic] Error fetching remote config:', error);
       });
 
-    // Set timeout for fallback UI
-    timeoutRef.current = setTimeout(() => {
-      if (mountedRef.current) {
-        setPageState('fallback');
-      }
-    }, DEEP_LINK_TIMEOUT_MS);
-
-    // Cleanup function: Clear timers and mark as unmounted
     return () => {
-      mountedRef.current = false;
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      active = false;
+      clearTimeout(timeout);
     };
   }, [id, isRemote, type]);
 
@@ -119,6 +124,30 @@ export function DeepLinkClient({ id, isRemote, type, icon, fallbackDescription }
         >
           Sonic
         </h1>
+
+        {fallbackTitle && (
+          <div className="w-full max-w-md mb-6 text-center">
+            <h2 className="text-xl font-semibold text-white">{fallbackTitle}</h2>
+            {fallbackTracks && (
+              <p className="text-sm text-neutral-500 mt-1">
+                {fallbackTracks.length} {fallbackTracks.length === 1 ? 'track' : 'tracks'}
+              </p>
+            )}
+            {fallbackTracks && (
+              <ul className="mt-4 max-h-64 overflow-y-auto rounded-lg bg-neutral-900 border border-neutral-800 text-left">
+                {fallbackTracks.map((track, index) => (
+                  <li
+                    key={`${track.trackName}-${index}`}
+                    className="px-4 py-3 border-b border-neutral-800 last:border-b-0"
+                  >
+                    <p className="text-sm font-medium text-neutral-200">{track.trackName}</p>
+                    <p className="text-xs text-neutral-500">{track.artists.join(', ')}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {/* Status Message */}
         <p className="text-neutral-400 text-center mb-2">
