@@ -160,7 +160,24 @@ export function openCollection(collectionId: string, isRemote?: boolean): void {
     window.location.href = deepLink;
   } catch (error) {
     console.error("[Sonic] Error attempting to open deep link:", error);
+  }
+}
 
+export function buildPlaylistDeepLink(playlistId: string): string {
+  if (!playlistId || typeof playlistId !== "string") {
+    throw new Error("Invalid playlistId provided to buildPlaylistDeepLink");
+  }
+  const sanitizedId = encodeURIComponent(playlistId);
+  return `${APP_SCHEME_PREFIX}${DEEP_LINK_PATHS.playlist}/${sanitizedId}`;
+}
+
+export function openPlaylist(playlistId: string): void {
+  try {
+    const deepLink = buildPlaylistDeepLink(playlistId);
+    console.debug("[Sonic] Attempting to open deep link:", deepLink);
+    window.location.href = deepLink;
+  } catch (error) {
+    console.error("[Sonic] Error attempting to open deep link:", error);
   }
 }
 
