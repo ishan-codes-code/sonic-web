@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'Sonic — Music that gets you';
+export const alt = 'Sonic Music — Music that gets you';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -30,7 +30,7 @@ export default async function Image() {
             marginBottom: 16,
           }}
         >
-          Sonic
+          Sonic Music
         </div>
         {/* Tagline */}
         <div

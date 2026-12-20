@@ -17,8 +17,8 @@
  *
  * - Future: Android App Links & iOS Universal Links:
  *   Eventually, we'll migrate from custom schemes to:
- *   - Android App Links: https://sonic.app/song/[id] with assetlinks.json
- *   - iOS Universal Links: https://sonic.app/song/[id] with apple-app-site-association
+ *   - Android App Links: https://music-sonic.vercel.app/song/[id] with assetlinks.json
+ *   - iOS Universal Links: https://music-sonic.vercel.app/song/[id] with apple-app-site-association
  *   These are more secure and provide better UX (no "Open with..." dialog)
  *
  * @example
@@ -56,7 +56,12 @@ import { APP_SCHEME_PREFIX, DEEP_LINK_PATHS } from "./constants";
  * const deepLink = buildSongDeepLink('abc123');
  * // Returns: "sonic://song/abc123"
  */
-export function buildSongDeepLink(songId: string, isRemote?: boolean): string {
+export function buildSongDeepLink(
+  songId: string,
+  isRemote?: boolean,
+  source?: "ytm" | "itunes",
+  it?: string,
+): string {
   if (!songId || typeof songId !== "string") {
     throw new Error("Invalid songId provided to buildSongDeepLink");
   }
@@ -64,11 +69,12 @@ export function buildSongDeepLink(songId: string, isRemote?: boolean): string {
   // Sanitize songId - remove any URL-unsafe characters
   const sanitizedId = encodeURIComponent(songId);
 
-  let deepLink = `${APP_SCHEME_PREFIX}${DEEP_LINK_PATHS.song}/${sanitizedId}`;
-  if (isRemote !== undefined) {
-    deepLink += `?isRemote=${isRemote}`;
-  }
-  return deepLink;
+  const params = new URLSearchParams();
+  if (source) params.set("source", source);
+  if (it) params.set("it", it);
+  if (isRemote !== undefined) params.set("isRemote", String(isRemote));
+  const query = params.toString();
+  return `${APP_SCHEME_PREFIX}${DEEP_LINK_PATHS.song}/${sanitizedId}${query ? `?${query}` : ""}`;
 }
 
 /**
@@ -134,9 +140,14 @@ export function buildCollectionDeepLink(
  * return () => clearTimeout(fallbackTimer);
  */
 
-export function openSong(songId: string, isRemote?: boolean): void {
+export function openSong(
+  songId: string,
+  isRemote?: boolean,
+  source?: "ytm" | "itunes",
+  it?: string,
+): void {
   try {
-    const deepLink = buildSongDeepLink(songId, isRemote);
+    const deepLink = buildSongDeepLink(songId, isRemote, source, it);
     console.debug("[Sonic] Attempting to open deep link:", deepLink);
     window.location.href = deepLink;
   } catch (error) {

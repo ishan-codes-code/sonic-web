@@ -10,6 +10,8 @@ import type { AppConfig } from '@/types/app-config';
 interface DeepLinkClientProps {
   id: string;
   isRemote?: boolean;
+  source?: "ytm" | "itunes";
+  it?: string;
   type: 'song' | 'collection' | 'playlist';
   icon: React.ReactNode;
   fallbackDescription: string;
@@ -22,6 +24,8 @@ type PageState = 'opening' | 'fallback';
 export function DeepLinkClient({
   id,
   isRemote,
+  source,
+  it,
   type,
   icon,
   fallbackDescription,
@@ -42,9 +46,9 @@ export function DeepLinkClient({
       }
     }, DEEP_LINK_TIMEOUT_MS);
 
-    // Attempt to open the item in Sonic app immediately
+    // Attempt to open the item in Sonic Music app immediately
     if (type === 'song') {
-      openSong(id, isRemote);
+      openSong(id, isRemote, source, it);
     } else if (type === 'collection') {
       openCollection(id, isRemote);
     } else {
@@ -59,14 +63,14 @@ export function DeepLinkClient({
         }
       })
       .catch((error) => {
-        console.error('[Sonic] Error fetching remote config:', error);
+        console.error('[Sonic Music] Error fetching remote config:', error);
       });
 
     return () => {
       active = false;
       clearTimeout(timeout);
     };
-  }, [id, isRemote, type]);
+  }, [id, isRemote, source, it, type]);
 
   /**
    * Handle download button click
@@ -98,7 +102,7 @@ export function DeepLinkClient({
 
         {/* Subtitle */}
         <p className="text-sm text-neutral-500 mt-4">
-          Launching Sonic app...
+          Launching Sonic Music app...
         </p>
       </div>
     );
@@ -122,7 +126,7 @@ export function DeepLinkClient({
           className="text-3xl font-bold text-white mb-2 tracking-tight"
           style={{ fontFamily: 'var(--font-mono)' }}
         >
-          Sonic
+          Sonic Music
         </h1>
 
         {fallbackTitle && (
@@ -181,10 +185,10 @@ export function DeepLinkClient({
             className="text-sm font-semibold text-neutral-200 mb-3"
             style={{ fontFamily: 'var(--font-mono)' }}
           >
-            About Sonic
+            About Sonic Music
           </h3>
           <p className="text-sm text-neutral-500 leading-relaxed">
-            Stream, discover, and share music with Sonic. Your music, your way.
+            Stream, discover, and share music with Sonic Music. Your music, your way.
             Available on all devices.
           </p>
         </div>
