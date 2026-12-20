@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
         description,
         type: "music.playlist",
         siteName: "Sonic Music",
-        ...(artwork ? { images: [{ url: artwork, width: 600, height: 600, alt: playlist.name }] } : {}),
+        ...(artwork ? { images: [{ url: artwork, alt: playlist.name }] } : {}),
       },
       twitter: {
         card: "summary",

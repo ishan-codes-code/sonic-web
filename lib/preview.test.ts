@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  choosePreviewSource,
   isValidItunesId,
   isValidYoutubeId,
   rewriteArtworkUrl,
@@ -32,4 +33,11 @@ test("allowlists safe image hosts", () => {
   assert.equal(safeImage("http://i.ytimg.com/a.jpg"), undefined);
   assert.equal(safeImage("https://example.com/a.jpg"), undefined);
   assert.equal(safeImage("https://user@i.ytimg.com/a.jpg"), undefined);
+});
+
+test("falls back from iTunes to oEmbed for YouTube sources", () => {
+  assert.equal(choosePreviewSource("ytm", "dQw4w9WgXcQ", "1440870918"), "itunes");
+  assert.equal(choosePreviewSource("ytm", "dQw4w9WgXcQ", "1440870918", false), "oembed");
+  assert.equal(choosePreviewSource("ytm", "dQw4w9WgXcQ", undefined), "oembed");
+  assert.equal(choosePreviewSource("ytm", "invalid", "1440870918", false), "generic");
 });

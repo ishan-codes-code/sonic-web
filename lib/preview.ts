@@ -13,6 +13,23 @@ export function isValidSource(source: string | undefined): source is "ytm" | "it
   return source === "ytm" || source === "itunes";
 }
 
+export function choosePreviewSource(
+  source: "ytm" | "itunes" | undefined,
+  songId: string,
+  it: string | undefined,
+  itunesFound?: boolean,
+): "itunes" | "oembed" | "generic" {
+  if (source === "itunes" && (isValidItunesId(songId) || (it !== undefined && isValidItunesId(it)))) {
+    return "itunes";
+  }
+  if (source === "ytm" && it !== undefined && isValidItunesId(it)) {
+    if (itunesFound === false && isValidYoutubeId(songId)) return "oembed";
+    if (itunesFound !== false) return "itunes";
+  }
+  if (source === "ytm" && isValidYoutubeId(songId)) return "oembed";
+  return "generic";
+}
+
 export function rewriteArtworkUrl(url: string): string {
   return url.replace(/100x100bb(?=[^/]*$)/, "600x600bb");
 }
