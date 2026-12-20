@@ -20,6 +20,25 @@ Playlist IDs must be exactly 10 base62 characters. Redis or rate-limiter
 failures return `503` with `{ "error": "sharing_unavailable" }`; the endpoint's
 own write limits return `429` instead.
 
+Preview tests require Node.js 22.6 or newer.
+
+## Share previews
+
+Supported share links are:
+
+- `/song/<ytId>?source=ytm&it=<itunesId>` (YouTube and iTunes)
+- `/song/<ytId>?source=ytm` (YouTube only)
+- `/song/<itunesId>?source=itunes` (iTunes only)
+- `/collections/<itunesCollectionId>?isRemote=true` (remote album)
+- `/p/<10-char shareId>?issuer=<server url>` (shared playlist)
+
+Song and album previews use iTunes Lookup data or YouTube oEmbed data. Playlist
+previews read their existing Redis-backed shared data. Metadata falls back to
+generic app metadata when upstream data is unavailable or invalid; pages do not
+set an Open Graph image when no allowlisted image is available, so Next.js's
+existing app image is used. iTunes and oEmbed responses are cached/revalidated
+for 24 hours.
+
 ## Getting Started
 
 First, run the development server:

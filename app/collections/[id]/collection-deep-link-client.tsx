@@ -14,7 +14,7 @@ export function CollectionDeepLinkClient({ collectionId, isRemote }: CollectionD
       isRemote={isRemote}
       type="collection"
       icon={<ListMusic className="w-12 h-12 text-amber-500" />}
-      fallbackDescription="The Sonic app isn't currently installed on this device. Download it now to view and play this collection."
+      fallbackDescription="The Sonic Music app isn't currently installed on this device. Download it now to view and play this collection."
     />
   );
 

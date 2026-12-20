@@ -3,15 +3,15 @@
  * Centralized configuration for app scheme, fallback URLs, and deep linking behavior
  *
  * How Deep Linking Works:
- * 1. Web user clicks link: https://sonic.app/song/abc123
+ * 1. Web user clicks link: https://music-sonic.vercel.app/song/abc123
  * 2. Browser attempts to open custom scheme: sonic://song/abc123
  * 3. If Sonic app is installed, it receives the deep link and navigates to the song
  * 4. If Sonic app is not installed (within 2 seconds), user sees fallback UI to download
  *
  * Expo Deep Linking Setup (app.json):
  * - Custom scheme: "sonic://" - handles sonic://song/[id]
- * - Android App Links: Will use https://sonic.app/song/[id] for better security
- * - iOS Universal Links: Will use https://sonic.app/song/[id] for seamless routing
+ * - Android App Links: Will use https://music-sonic.vercel.app/song/[id] for better security
+ * - iOS Universal Links: Will use https://music-sonic.vercel.app/song/[id] for seamless routing
  *
  * Android App Links Setup:
  * - Requires assetlinks.json at: public/.well-known/assetlinks.json
@@ -117,11 +117,21 @@ export const DEEP_LINK_CHECK_DELAY_MS = 50;
 // APP METADATA
 // ============================================================================
 
-export const APP_NAME = 'Sonic';
+export const APP_NAME = 'Sonic Music';
 export const APP_DESCRIPTION =
-  'Your music, your way. Stream anywhere with Sonic – the ultimate music companion for Expo.';
-export const APP_URL = 'https://sonic.app';
+  'Your music, your way. Stream anywhere with Sonic Music – the ultimate music companion for Expo.';
+export const APP_URL = 'https://music-sonic.vercel.app';
 export const APP_LOGO_URL = `${APP_URL}/logo.png`;
+export const APP_IMAGE_ALT = 'Sonic Music — Music that gets you';
+
+export function appImageMetadata() {
+  return {
+    url: `${APP_URL}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: APP_IMAGE_ALT,
+  };
+}
 
 // ============================================================================
 // THEME & UI CONSTANTS
@@ -149,15 +159,15 @@ export const FONTS = {
 // ============================================================================
 
 export const LOADING_MESSAGES = {
-  opening: 'Opening Sonic...',
+  opening: 'Opening Sonic Music...',
   fetching: 'Fetching app info...',
   checking: 'Checking app status...',
 } as const;
 
 export const ERROR_MESSAGES = {
-  notFound: 'Sonic app not detected',
+  notFound: 'Sonic Music app not detected',
   configFetchFailed: 'Failed to fetch app configuration',
-  maintenance: 'Sonic is undergoing maintenance',
+  maintenance: 'Sonic Music is undergoing maintenance',
 } as const;
 
 // ============================================================================

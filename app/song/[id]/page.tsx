@@ -1,122 +1,146 @@
 import type { Metadata } from "next";
+import { APP_NAME, APP_URL, appImageMetadata } from "@/lib/constants";
+import {
+  fetchItunesSong,
+  fetchYoutubeOembed,
+  choosePreviewSource,
+  isValidItunesId,
+  isValidSource,
+  isValidYoutubeId,
+  safeImage,
+} from "@/lib/preview";
 import { SongDeepLinkClient } from "./song-deep-link-client";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
-
-  searchParams: Promise<{ isRemote?: string }>;
+  searchParams: Promise<{ source?: string | string[]; it?: string | string[] } & { isRemote?: string | string[] }>;
 }
 
-function isValidId(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) ||
-         /^\d+$/.test(id);
+function single(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
-/**
- * Dynamic page metadata generation
- * Creates proper SEO metadata for the song deep link page
- *
- * This includes:
- * - Open Graph metadata for social sharing
- * - Twitter Card metadata for Twitter sharing
- * - Dynamic page title based on song ID
- */
-export async function generateMetadata({
-  params,
-  searchParams,
-}: RouteProps): Promise<Metadata> {
-  const { id } = await params;
-  const { isRemote } = await searchParams;
+function songCanonical(songId: string, source?: "ytm" | "itunes", it?: string): string {
+  const params = new URLSearchParams();
+  if (source) params.set("source", source);
+  if (it) params.set("it", it);
+  const query = params.toString();
+  return `${APP_URL}/song/${encodeURIComponent(songId)}${query ? `?${query}` : ""}`;
+}
 
-  // Sanitize and validate song ID
-  const songId = decodeURIComponent(id);
-
-
-  if (!isValidId(songId)) {
-    return {
-      title: 'Open in Sonic',
-      description: 'Open this in the Sonic music app.',
-      robots: { index: false, follow: false },
-    };
-  }
-
+function genericMetadata(canonicalId: string, source?: "ytm" | "itunes", it?: string): Metadata {
+  const appImage = appImageMetadata();
   return {
-    title: `Now Playing on Sonic - Song ${songId}`,
-    description:
-      "Open this song in the Sonic music app. If you don't have Sonic installed, download it now.",
-
-    // Open Graph metadata for social sharing
-    // Enables rich preview when shared on social media
+    title: `Open in ${APP_NAME}`,
+    description: `Open this in the ${APP_NAME} app.`,
+    robots: { index: false, follow: false },
     openGraph: {
-      title: `Now Playing on Sonic - Song ${songId}`,
-      description:
-        "Stream this song with Sonic, the ultimate music app for everyone.",
-      type: "music.song",
-      siteName: "Sonic",
-    }
-,
-    // Twitter Card metadata for Twitter sharing
-    // Enables rich preview on Twitter
-    twitter: {
-      card: "summary_large_image",
-      title: `Now Playing on Sonic - Song ${songId}`,
-      description:
-        "Stream this song with Sonic, the ultimate music app for everyone.",
-      creator: "@Isham",
+      title: `Open in ${APP_NAME}`,
+      description: `Open this in the ${APP_NAME} app.`,
+      siteName: APP_NAME,
+      images: [appImage],
     },
-
-    // Standard metadata
-    robots: {
-      index: true,
-      follow: true,
-    },
-
-    // Indicates this is a transient page (not meant for long-term indexing)
-    // Users are redirected away quickly
-    alternates: {
-      canonical: `https://sonic.app/song/${songId}`,
-    },
+    twitter: { card: "summary", title: `Open in ${APP_NAME}`, description: `Open this in the ${APP_NAME} app.`, images: [appImage.url] },
+    alternates: { canonical: songCanonical(canonicalId, source, it) },
   };
 }
 
-/**
- * Song Deep Link Page
- *
- * Route: /song/[id]
- *
- * Purpose:
- * This page handles deep linking for the Sonic music app.
- * When a user visits this page (e.g., https://sonic.app/song/abc123),
- * the page immediately attempts to open the song in the Sonic app.
- *
- * Behavior:
- * 1. Server-side: Generate proper metadata for SEO and social sharing
- * 2. Client-side: Attempt to open sonic://song/[id]
- * 3. If app opens, user navigates to the song in Sonic
- * 4. If app doesn't open within 2 seconds, show fallback UI
- * 5. User can download the app or learn more about Sonic
- *
- * Architecture:
- * - This is a Server Component that delegates client logic to SongDeepLinkClient
- * - This separation allows us to generate metadata server-side
- * - The client component handles all browser-specific logic
- *
- * Future Enhancements:
- * - Migrate from custom schemes to Android App Links and iOS Universal Links
- * - Fetch actual song metadata from backend
- * - Track deep link conversion analytics
- * - Support additional deep link paths (playlist, artist, album)
- */
-export default async function SongPage({
-  params,
-  searchParams,
-}: RouteProps) {
+export async function generateMetadata({ params, searchParams }: RouteProps): Promise<Metadata> {
   const { id } = await params;
-  const { isRemote } = await searchParams;
+  const query = await searchParams;
   const songId = decodeURIComponent(id);
-  const isRemoteBool = isRemote !== undefined && isRemote !== 'false';
+  const sourceValue = single(query.source);
+  const source = isValidSource(sourceValue) ? sourceValue : undefined;
+  const it = single(query.it);
+  const validIt = it && isValidItunesId(it) ? it : undefined;
 
-  // The actual deep linking logic runs on the client
-  // We pass the songId to the client component
-  return <SongDeepLinkClient songId={songId} isRemote={isRemoteBool} />;
+  try {
+    const preferredSource = choosePreviewSource(source, songId, validIt);
+    if (preferredSource === "itunes") {
+      const itunesId =
+        source === "itunes" && isValidItunesId(songId) ? songId : validIt;
+      const song = itunesId ? await fetchItunesSong(itunesId) : undefined;
+      if (song) {
+        const title = `${song.title} — ${song.artist}`;
+        const description = [song.artist, song.album, "Song"].filter(Boolean).join(" · ");
+        const image = safeImage(song.artworkUrl);
+        return {
+          title,
+          description,
+          openGraph: {
+            title,
+            description,
+            type: "music.song",
+            siteName: APP_NAME,
+            images: image ? [{ url: image, width: 600, height: 600, alt: song.title }] : [appImageMetadata()],
+          },
+          twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
+          alternates: { canonical: songCanonical(songId, source, validIt) },
+        };
+      }
+      if (choosePreviewSource(source, songId, validIt, false) === "oembed" && isValidYoutubeId(songId)) {
+        const video = await fetchYoutubeOembed(songId);
+        if (video) {
+          const title = `${video.title} — ${video.artist}`;
+          const description = `${video.artist} · Song`;
+          const image = safeImage(video.artworkUrl);
+          return {
+            title,
+            description,
+            openGraph: {
+              title,
+              description,
+              type: "music.song",
+              siteName: APP_NAME,
+              images: image ? [{ url: image, alt: video.title }] : [appImageMetadata()],
+            },
+            twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
+            alternates: { canonical: songCanonical(songId, source, validIt) },
+          };
+        }
+      }
+    } else if (preferredSource === "oembed" && isValidYoutubeId(songId)) {
+      const video = await fetchYoutubeOembed(songId);
+      if (video) {
+        const title = `${video.title} — ${video.artist}`;
+        const description = `${video.artist} · Song`;
+        const image = safeImage(video.artworkUrl);
+        return {
+          title,
+          description,
+          openGraph: {
+            title,
+            description,
+            type: "music.song",
+            siteName: APP_NAME,
+            images: image ? [{ url: image, alt: video.title }] : [appImageMetadata()],
+          },
+          twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
+          alternates: { canonical: songCanonical(songId, source, validIt) },
+        };
+      }
+    }
+  } catch {}
+  return genericMetadata(songId, source, validIt);
+}
+
+export default async function SongPage({ params, searchParams }: RouteProps) {
+  const { id } = await params;
+  const query = await searchParams;
+  const songId = decodeURIComponent(id);
+  const sourceValue = single(query.source);
+  const source = isValidSource(sourceValue) ? sourceValue : undefined;
+  const itValue = single(query.it);
+  const it = itValue && isValidItunesId(itValue) ? itValue : undefined;
+  const isRemote = single(query.isRemote);
+  const isRemoteBool = isRemote !== undefined && isRemote !== "false";
+
+  return (
+    <SongDeepLinkClient
+      songId={songId}
+      isRemote={isRemoteBool}
+      source={source}
+      it={it}
+    />
+  );
 }

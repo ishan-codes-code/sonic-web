@@ -30,14 +30,14 @@ export default async function Home() {
         <div className="flex items-center gap-2">
           <Image
             src="/logo.png"
-            alt="Sonic logo"
+            alt="Sonic Music logo"
             width={28}
             height={28}
             className="rounded-md"
             priority
           />
           <span className="font-mono text-[17px] font-bold tracking-[-1px] text-stone-100">
-            Sonic
+            Sonic Music
           </span>
         </div>
 
@@ -84,7 +84,7 @@ export default async function Home() {
             </h1>
 
             <p className="mb-8 max-w-[380px] text-[15px] leading-[1.75] text-neutral-500">
-              Sonic learns what you love and keeps the good stuff coming.
+              Sonic Music learns what you love and keeps the good stuff coming.
               No ads, no noise — just your music.
             </p>
 
@@ -135,7 +135,7 @@ export default async function Home() {
             Built different.
           </h2>
           <p className="mb-10 max-w-[380px] text-[14px] leading-[1.75] text-neutral-500">
-            Everything you'd expect from a music app — and a few things you wouldn't.
+            Everything you&apos;d expect from a music app — and a few things you wouldn&apos;t.
           </p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
@@ -198,12 +198,12 @@ export default async function Home() {
               <p className="mb-0.5 text-[14px] font-bold text-neutral-400">Ishan</p>
               <p className="mb-3 text-[12px] text-amber-300/70">@ishan-codes-code</p>
               <p className="text-[13px] leading-[1.75] text-neutral-500">
-          I built Sonic because every music app started feeling soulless built for algorithms, ads, and numbers instead of real people who truly live through music.  
+          I built Sonic Music because every music app started feeling soulless built for algorithms, ads, and numbers instead of real people who truly live through music.
           Spotify and the others never gave me the feeling I was searching for. They forgot that music is emotion, memories, energy, and escape.  
           
           So instead of waiting for someone else to change it, I decided to build the experience I always wanted for myself, my friends, my family, and everyone who feels music deeply.  
           
-          Sonic isn&apos;t just another music app.  
+          Sonic Music isn&apos;t just another music app.
           It&apos;s my attempt to bring passion back into listening.  
           
           Built for late-night drives, heartbreaks, gym motivation, peaceful mornings, random dance moments, and the songs that stay with us forever.  
@@ -228,7 +228,7 @@ export default async function Home() {
             rel="noopener noreferrer"
             className="inline-block rounded-2xl bg-amber-300 px-10 py-4 text-[15px] font-extrabold text-[#0a0a0a] transition-opacity hover:opacity-90"
           >
-            Download Sonic
+            Download Sonic Music
           </a>
         </section>
 
@@ -237,10 +237,10 @@ export default async function Home() {
       {/* ── Footer ── */}
       <footer className="flex flex-col items-center gap-3 border-t border-white/[0.04] px-5 py-6 sm:flex-row sm:justify-between sm:px-10 sm:py-7">
         <div className="flex items-center gap-2">
-          <Image src="/logo.png" alt="Sonic" width={20} height={20} className="rounded-md" />
-          <span className="font-mono text-[15px] font-bold tracking-[-1px] text-stone-100">Sonic</span>
+          <Image src="/logo.png" alt="Sonic Music" width={20} height={20} className="rounded-md" />
+          <span className="font-mono text-[15px] font-bold tracking-[-1px] text-stone-100">Sonic Music</span>
         </div>
-        <p className="text-[12px] text-neutral-500">© 2026 Sonic. Built by Ishan.</p>
+        <p className="text-[12px] text-neutral-500">© 2026 Sonic Music. Built by Ishan.</p>
       </footer>
 
     </div>

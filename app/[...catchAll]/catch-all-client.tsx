@@ -9,7 +9,7 @@ type PageState = 'opening' | 'fallback';
 /**
  * Catch All Deep Link Client Component
  *
- * Attempts to redirect to the Sonic app home page (sonic://):
+ * Attempts to redirect to the Sonic Music app home page (sonic://):
  * 1. Attempts to open sonic:// on mount
  * 2. Displays opening animation
  * 3. Shows fallback UI with a download option if it doesn't open within 2 seconds
@@ -26,10 +26,10 @@ export function CatchAllClient() {
    */
   useEffect(() => {
     try {
-      console.debug('[Sonic] Attempting to open deep link home:', APP_SCHEME_PREFIX);
+      console.debug('[Sonic Music] Attempting to open deep link home:', APP_SCHEME_PREFIX);
       window.location.href = APP_SCHEME_PREFIX;
     } catch (error) {
-      console.error('[Sonic] Error opening home deep link:', error);
+      console.error('[Sonic Music] Error opening home deep link:', error);
     }
 
     // Set timeout for fallback UI
@@ -77,7 +77,7 @@ export function CatchAllClient() {
 
         {/* Subtitle */}
         <p className="text-sm text-neutral-500 mt-4">
-          Launching Sonic app...
+          Launching Sonic Music app...
         </p>
       </div>
     );
@@ -89,7 +89,7 @@ export function CatchAllClient() {
   function renderFallback() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-black via-neutral-950 to-black px-4">
-        {/* Sonic Logo */}
+        {/* Sonic Music Logo */}
         <div className="mb-8">
           <div className="w-24 h-24 rounded-full bg-neutral-900 border-2 border-neutral-800 flex items-center justify-center">
             <Disc3 className="w-12 h-12 text-amber-500 animate-spin-slow" />
@@ -101,7 +101,7 @@ export function CatchAllClient() {
           className="text-3xl font-bold text-white mb-2 tracking-tight"
           style={{ fontFamily: 'var(--font-mono)' }}
         >
-          Sonic
+          Sonic Music
         </h1>
 
         {/* Status Message */}
@@ -111,7 +111,7 @@ export function CatchAllClient() {
 
         {/* Description */}
         <p className="text-sm text-neutral-500 text-center max-w-md mb-8">
-          The Sonic app isn&apos;t currently installed on this device. Download it
+          The Sonic Music app isn&apos;t currently installed on this device. Download it
           now to start streaming your favorite music.
         </p>
 
@@ -137,10 +137,10 @@ export function CatchAllClient() {
             className="text-sm font-semibold text-neutral-200 mb-3"
             style={{ fontFamily: 'var(--font-mono)' }}
           >
-            About Sonic
+            About Sonic Music
           </h3>
           <p className="text-sm text-neutral-500 leading-relaxed">
-            Stream, discover, and share music with Sonic. Your music, your way.
+            Stream, discover, and share music with Sonic Music. Your music, your way.
             Available on all devices.
           </p>
         </div>

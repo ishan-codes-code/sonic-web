@@ -1,93 +1,74 @@
-import type { Metadata } from 'next';
-import { CollectionDeepLinkClient } from './collection-deep-link-client';
+import type { Metadata } from "next";
+import { APP_NAME, APP_URL, appImageMetadata } from "@/lib/constants";
+import { fetchItunesAlbum, isValidItunesId, safeImage } from "@/lib/preview";
+import { CollectionDeepLinkClient } from "./collection-deep-link-client";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ isRemote?: string }>;
+  searchParams: Promise<{ isRemote?: string | string[] }>;
 }
 
-function isValidId(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) ||
-         /^\d+$/.test(id);
+function single(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
-/**
- * Dynamic page metadata generation for Collection deep link page
- */
-export async function generateMetadata(
-  { params, searchParams }: RouteProps
-): Promise<Metadata> {
-  const { id } = await params;
-  const { isRemote } = await searchParams;
-
-  // Sanitize and validate collection ID
-  const collectionId = decodeURIComponent(id);
-
-  if (!isValidId(collectionId)) {
-    return {
-      title: 'Open in Sonic',
-      description: 'Open this in the Sonic music app.',
-      robots: { index: false, follow: false },
-    };
-  }
-  const isRemoteBool = isRemote !== undefined && isRemote !== 'false';
-
+function genericMetadata(collectionId: string, isRemote: boolean): Metadata {
+  const appImage = appImageMetadata();
   return {
-    title: `Sonic Collection - ${collectionId}`,
-    description: `Open this collection in the Sonic music app. ${
-      isRemoteBool ? 'Accessing remote collection.' : ''
-    } If you don't have Sonic installed, download it now.`,
-
-    // Open Graph metadata for social sharing
+    title: `Open in ${APP_NAME}`,
+    description: `Open this in the ${APP_NAME} app.`,
+    robots: { index: false, follow: false },
     openGraph: {
-      title: `Sonic Collection - ${collectionId}`,
-      description: 'Stream this collection with Sonic, the ultimate music app for everyone.',
-      type: 'music.playlist',
-      siteName: 'Sonic',
+      title: `Open in ${APP_NAME}`,
+      description: `Open this in the ${APP_NAME} app.`,
+      siteName: APP_NAME,
+      images: [appImage],
     },
-
-    // Twitter Card metadata for Twitter sharing
-    twitter: {
-      card: 'summary_large_image',
-      title: `Sonic Collection - ${collectionId}`,
-      description: 'Stream this collection with Sonic, the ultimate music app for everyone.',
-      creator: '@Ishan',
-    },
-
-    // Standard metadata
-    robots: {
-      index: true,
-      follow: true,
-    },
-
-    // Indicates this is a transient page
+    twitter: { card: "summary", title: `Open in ${APP_NAME}`, description: `Open this in the ${APP_NAME} app.`, images: [appImage.url] },
     alternates: {
-      canonical: `https://sonic.app/collections/${collectionId}${
-        isRemoteBool ? '?isRemote=true' : ''
-      }`,
+      canonical: `${APP_URL}/collections/${encodeURIComponent(collectionId)}${isRemote ? "?isRemote=true" : ""}`,
     },
   };
 }
 
-/**
- * Collection Deep Link Page
- *
- * Route: /collection/[id]
- * Optional Query: ?isRemote=true
- *
- * Purpose:
- * Handles deep linking for Sonic music collections.
- * Attempts to launch the native app using: sonic://collection/[id]?isRemote=true
- */
-export default async function CollectionPage({
-  params,
-  searchParams,
-}: RouteProps) {
+export async function generateMetadata({ params, searchParams }: RouteProps): Promise<Metadata> {
   const { id } = await params;
-  const { isRemote } = await searchParams;
+  const query = await searchParams;
   const collectionId = decodeURIComponent(id);
-  const isRemoteBool = isRemote !== undefined && isRemote !== 'false';
+  const isRemoteValue = single(query.isRemote);
+  const isRemote = isRemoteValue !== undefined && isRemoteValue !== "false";
 
-  // The actual deep linking logic runs on the client
+  if (isRemote && isValidItunesId(collectionId)) {
+    try {
+      const album = await fetchItunesAlbum(collectionId);
+      if (album) {
+        const title = `${album.title} — ${album.artist}`;
+        const description = `${album.artist} · Album · ${album.trackCount} songs`;
+        const image = safeImage(album.artworkUrl);
+        return {
+          title,
+          description,
+          openGraph: {
+            title,
+            description,
+            type: "music.album",
+            siteName: APP_NAME,
+            images: image ? [{ url: image, width: 600, height: 600, alt: album.title }] : [appImageMetadata()],
+          },
+          twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
+          alternates: { canonical: `${APP_URL}/collections/${encodeURIComponent(collectionId)}?isRemote=true` },
+        };
+      }
+    } catch {}
+  }
+  return genericMetadata(collectionId, isRemote);
+}
+
+export default async function CollectionPage({ params, searchParams }: RouteProps) {
+  const { id } = await params;
+  const query = await searchParams;
+  const collectionId = decodeURIComponent(id);
+  const isRemote = single(query.isRemote);
+  const isRemoteBool = isRemote !== undefined && isRemote !== "false";
   return <CollectionDeepLinkClient collectionId={collectionId} isRemote={isRemoteBool} />;
 }

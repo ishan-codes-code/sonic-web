@@ -6,6 +6,8 @@ import {
   PlaylistError,
   SharingUnavailableError,
 } from "@/lib/playlists";
+import { safeImage } from "@/lib/preview";
+import { appImageMetadata } from "@/lib/constants";
 import { PlaylistDeepLinkClient } from "./playlist-deep-link-client";
 
 export const dynamic = "force-dynamic";
@@ -17,22 +19,35 @@ interface RouteProps {
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
-  if (!isValidPlaylistId(id)) notFound();
   try {
+    if (!isValidPlaylistId(id)) {
+      const appImage = appImageMetadata();
+      return {
+        title: "Open in Sonic Music",
+        robots: { index: false, follow: false },
+        openGraph: { images: [appImage] },
+        twitter: { images: [appImage.url] },
+      };
+    }
     const playlist = await getPublicPlaylistCached(id);
+    const description = playlist.description || `Playlist · ${playlist.tracks.length} songs`;
+    const artwork = playlist.tracks.map((track) => safeImage(track.image)).find(Boolean);
+    const appImage = appImageMetadata();
     return {
-      title: `${playlist.name} on Sonic`,
-      description: playlist.description || `Shared playlist on Sonic with ${playlist.tracks.length} tracks.`,
+      title: playlist.name,
+      description,
       openGraph: {
-        title: `${playlist.name} on Sonic`,
-        description: playlist.description || `Shared playlist on Sonic with ${playlist.tracks.length} tracks.`,
+        title: playlist.name,
+        description,
         type: "music.playlist",
-        siteName: "Sonic",
+        siteName: "Sonic Music",
+        images: artwork ? [{ url: artwork, alt: playlist.name }] : [appImage],
       },
       twitter: {
         card: "summary",
-        title: `${playlist.name} on Sonic`,
-        description: playlist.description || `Shared playlist on Sonic with ${playlist.tracks.length} tracks.`,
+        title: playlist.name,
+        description,
+        images: [artwork || appImage.url],
       },
     };
   } catch (error) {
@@ -40,33 +55,29 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
       return {
         title: "Sharing temporarily unavailable",
         robots: { index: false, follow: false },
+        openGraph: { images: [appImageMetadata()] },
+        twitter: { images: [appImageMetadata().url] },
       };
     }
     if (error instanceof PlaylistError && (error.status === 404 || error.status === 410)) {
       return {
         title: "Playlist unavailable",
         robots: { index: false, follow: false },
+        openGraph: { images: [appImageMetadata()] },
+        twitter: { images: [appImageMetadata().url] },
       };
     }
-    throw error;
+    const appImage = appImageMetadata();
+    return { title: "Open in Sonic Music", robots: { index: false, follow: false }, openGraph: { images: [appImage] }, twitter: { images: [appImage.url] } };
   }
 }
 
 export default async function PlaylistPage({ params }: RouteProps) {
   const { id } = await params;
   if (!isValidPlaylistId(id)) notFound();
+  let playlist;
   try {
-    const playlist = await getPublicPlaylistCached(id);
-    return (
-      <PlaylistDeepLinkClient
-        playlistId={id}
-        name={playlist.name}
-        tracks={playlist.tracks.map((track) => ({
-          trackName: track.trackName,
-          artists: track.artists,
-        }))}
-      />
-    );
+    playlist = await getPublicPlaylistCached(id);
   } catch (error) {
     if (error instanceof SharingUnavailableError) {
       return (
@@ -92,7 +103,17 @@ export default async function PlaylistPage({ params }: RouteProps) {
         </main>
       );
     }
-    console.error("[Sonic] Failed to load shared playlist:", error);
+    console.error("[Sonic Music] Failed to load shared playlist:", error);
     throw error;
   }
+  return (
+    <PlaylistDeepLinkClient
+      playlistId={id}
+      name={playlist.name}
+      tracks={playlist.tracks.map((track) => ({
+        trackName: track.trackName,
+        artists: track.artists,
+      }))}
+    />
+  );
 }
