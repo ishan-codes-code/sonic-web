@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:preview": "node --test lib/preview.test.ts"
+    "test:preview": "node --experimental-strip-types --test lib/preview.test.ts"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",

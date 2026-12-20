@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { APP_NAME, APP_URL } from "@/lib/constants";
+import { APP_NAME, APP_URL, appImageMetadata } from "@/lib/constants";
 import {
   fetchItunesSong,
   fetchYoutubeOembed,
@@ -29,6 +29,7 @@ function songCanonical(songId: string, source?: "ytm" | "itunes", it?: string): 
 }
 
 function genericMetadata(canonicalId: string, source?: "ytm" | "itunes", it?: string): Metadata {
+  const appImage = appImageMetadata();
   return {
     title: `Open in ${APP_NAME}`,
     description: `Open this in the ${APP_NAME} app.`,
@@ -37,8 +38,9 @@ function genericMetadata(canonicalId: string, source?: "ytm" | "itunes", it?: st
       title: `Open in ${APP_NAME}`,
       description: `Open this in the ${APP_NAME} app.`,
       siteName: APP_NAME,
+      images: [appImage],
     },
-    twitter: { card: "summary", title: `Open in ${APP_NAME}`, description: `Open this in the ${APP_NAME} app.` },
+    twitter: { card: "summary", title: `Open in ${APP_NAME}`, description: `Open this in the ${APP_NAME} app.`, images: [appImage.url] },
     alternates: { canonical: songCanonical(canonicalId, source, it) },
   };
 }
@@ -70,9 +72,9 @@ export async function generateMetadata({ params, searchParams }: RouteProps): Pr
             description,
             type: "music.song",
             siteName: APP_NAME,
-            ...(image ? { images: [{ url: image, width: 600, height: 600, alt: song.title }] } : {}),
+            images: image ? [{ url: image, width: 600, height: 600, alt: song.title }] : [appImageMetadata()],
           },
-          twitter: { card: "summary", title, description, ...(image ? { images: [image] } : {}) },
+          twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
           alternates: { canonical: songCanonical(songId, source, validIt) },
         };
       }
@@ -90,9 +92,9 @@ export async function generateMetadata({ params, searchParams }: RouteProps): Pr
               description,
               type: "music.song",
               siteName: APP_NAME,
-              ...(image ? { images: [{ url: image, alt: video.title }] } : {}),
+              images: image ? [{ url: image, alt: video.title }] : [appImageMetadata()],
             },
-            twitter: { card: "summary", title, description, ...(image ? { images: [image] } : {}) },
+            twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
             alternates: { canonical: songCanonical(songId, source, validIt) },
           };
         }
@@ -111,9 +113,9 @@ export async function generateMetadata({ params, searchParams }: RouteProps): Pr
             description,
             type: "music.song",
             siteName: APP_NAME,
-            ...(image ? { images: [{ url: image, alt: video.title }] } : {}),
+            images: image ? [{ url: image, alt: video.title }] : [appImageMetadata()],
           },
-          twitter: { card: "summary", title, description, ...(image ? { images: [image] } : {}) },
+          twitter: { card: "summary", title, description, images: [image || appImageMetadata().url] },
           alternates: { canonical: songCanonical(songId, source, validIt) },
         };
       }

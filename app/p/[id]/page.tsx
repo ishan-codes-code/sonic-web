@@ -7,6 +7,7 @@ import {
   SharingUnavailableError,
 } from "@/lib/playlists";
 import { safeImage } from "@/lib/preview";
+import { appImageMetadata } from "@/lib/constants";
 import { PlaylistDeepLinkClient } from "./playlist-deep-link-client";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +20,19 @@ interface RouteProps {
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
   try {
-    if (!isValidPlaylistId(id)) return { title: "Open in Sonic Music", robots: { index: false, follow: false } };
+    if (!isValidPlaylistId(id)) {
+      const appImage = appImageMetadata();
+      return {
+        title: "Open in Sonic Music",
+        robots: { index: false, follow: false },
+        openGraph: { images: [appImage] },
+        twitter: { images: [appImage.url] },
+      };
+    }
     const playlist = await getPublicPlaylistCached(id);
     const description = playlist.description || `Playlist · ${playlist.tracks.length} songs`;
     const artwork = playlist.tracks.map((track) => safeImage(track.image)).find(Boolean);
+    const appImage = appImageMetadata();
     return {
       title: playlist.name,
       description,
@@ -31,13 +41,13 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
         description,
         type: "music.playlist",
         siteName: "Sonic Music",
-        ...(artwork ? { images: [{ url: artwork, alt: playlist.name }] } : {}),
+        images: artwork ? [{ url: artwork, alt: playlist.name }] : [appImage],
       },
       twitter: {
         card: "summary",
         title: playlist.name,
         description,
-        ...(artwork ? { images: [artwork] } : {}),
+        images: [artwork || appImage.url],
       },
     };
   } catch (error) {
@@ -45,15 +55,20 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
       return {
         title: "Sharing temporarily unavailable",
         robots: { index: false, follow: false },
+        openGraph: { images: [appImageMetadata()] },
+        twitter: { images: [appImageMetadata().url] },
       };
     }
     if (error instanceof PlaylistError && (error.status === 404 || error.status === 410)) {
       return {
         title: "Playlist unavailable",
         robots: { index: false, follow: false },
+        openGraph: { images: [appImageMetadata()] },
+        twitter: { images: [appImageMetadata().url] },
       };
     }
-    return { title: "Open in Sonic Music", robots: { index: false, follow: false } };
+    const appImage = appImageMetadata();
+    return { title: "Open in Sonic Music", robots: { index: false, follow: false }, openGraph: { images: [appImage] }, twitter: { images: [appImage.url] } };
   }
 }
 

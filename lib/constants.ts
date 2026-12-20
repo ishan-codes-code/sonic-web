@@ -122,6 +122,16 @@ export const APP_DESCRIPTION =
   'Your music, your way. Stream anywhere with Sonic Music – the ultimate music companion for Expo.';
 export const APP_URL = 'https://music-sonic.vercel.app';
 export const APP_LOGO_URL = `${APP_URL}/logo.png`;
+export const APP_IMAGE_ALT = 'Sonic Music — Music that gets you';
+
+export function appImageMetadata() {
+  return {
+    url: `${APP_URL}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: APP_IMAGE_ALT,
+  };
+}
 
 // ============================================================================
 // THEME & UI CONSTANTS

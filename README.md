@@ -20,6 +20,8 @@ Playlist IDs must be exactly 10 base62 characters. Redis or rate-limiter
 failures return `503` with `{ "error": "sharing_unavailable" }`; the endpoint's
 own write limits return `429` instead.
 
+Preview tests require Node.js 22.6 or newer.
+
 ## Share previews
 
 Supported share links are:
